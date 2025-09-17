@@ -18,6 +18,10 @@ return {
 
         map('grn', vim.lsp.buf.rename, '[R]e[n]ame')
         map('gra', vim.lsp.buf.code_action, '[G]oto Code [A]ction', { 'n', 'x' })
+        map('grd', vim.lsp.buf.declaration, '[G]oto [D]eclaration')
+        map('gri', vim.lsp.buf.implementation, '[G]oto [I]mplementation')
+        map('grr', vim.lsp.buf.references, '[G]oto [R]eferences')
+        map('<C-h>', vim.lsp.buf.signature_help, 'Signature [H]elp', 'i')
 
         local function client_supports_method(client, method, bufnr)
           if vim.fn.has 'nvim-0.11' == 1 then
@@ -75,13 +79,7 @@ return {
         source = 'if_many',
         spacing = 2,
         format = function(diagnostic)
-          local diagnostic_message = {
-            [vim.diagnostic.severity.ERROR] = diagnostic.message,
-            [vim.diagnostic.severity.WARN] = diagnostic.message,
-            [vim.diagnostic.severity.INFO] = diagnostic.message,
-            [vim.diagnostic.severity.HINT] = diagnostic.message,
-          }
-          return diagnostic_message[diagnostic.severity]
+          return diagnostic.message
         end,
       },
     }
@@ -98,6 +96,23 @@ return {
           },
         },
       },
+      -- Use ts_ls instead of both ts_ls and vtsls
+      eslint = {
+        settings = {
+          experimental = {
+            useFlatConfig = true, -- Make this consistent
+          },
+          workingDirectory = {
+            mode = 'auto',
+          },
+        },
+      },
+      svelte = {},
+      tailwindcss = {},
+      jsonls = {},
+      bashls = {},
+      marksman = {},
+      taplo = {},
     }
 
     local ensure_installed = vim.tbl_keys(servers or {})
@@ -107,10 +122,15 @@ return {
     require('mason-tool-installer').setup { ensure_installed = ensure_installed }
 
     require('mason-lspconfig').setup {
-      ensure_installed = {},
-      automatic_installation = false,
+      ensure_installed = vim.tbl_keys(servers),
+      automatic_installation = true, -- Changed to true for easier management
       handlers = {
         function(server_name)
+          -- Skip vtsls if ts_ls is being used
+          if server_name == 'vtsls' then
+            return
+          end
+
           local server = servers[server_name] or {}
           server.capabilities = vim.tbl_deep_extend('force', {}, capabilities, server.capabilities or {})
           require('lspconfig')[server_name].setup(server)
